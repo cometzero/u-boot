@@ -13,4 +13,10 @@ ifeq ($(RD_ASPEN_VARIANT),cfg2)
 ccflags-y += -DRD_ASPEN_VARIANT_CFG2
 endif
 
+ifeq ($(RD_ASPEN_VARIANT),rtl)
+ifeq ($(RD_ASPEN_RTL_VARIANT),fpga)
+ccflags-y += -DRD_ASPEN_RTL_FPGA
+endif
+endif
+
 obj-$(CONFIG_EFI_HAVE_CAPSULE_SUPPORT)	+= rdaspen_fw_images.o

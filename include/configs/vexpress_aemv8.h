@@ -24,6 +24,19 @@
 #define V2M_PA_BASE			0x00000000
 #endif
 
+#ifdef RD_ASPEN_RTL_FPGA
+#define VEXPRESS_DRAM2_BASE  0x20000000000ULL
+#define VEXPRESS_DRAM2_SIZE  0x780000000ULL    /* 30 GiB */
+#else
+/*
+ * DRAM beyond 2 GiB is located high. Let's map just some
+ * of it, although U-Boot won't realistically use it, and
+ * the actual available amount might be smaller on the model.
+ */
+#define VEXPRESS_DRAM2_BASE  0x880000000ULL    /* 32 + 2 GiB */
+#define VEXPRESS_DRAM2_SIZE  0x180000000ULL    /* 6 GiB */
+#endif
+
 #define V2M_PA_CS0			(V2M_PA_BASE + 0x00000000)
 #define V2M_PA_CS1			(V2M_PA_BASE + 0x14000000)
 #define V2M_PA_CS2			(V2M_PA_BASE + 0x18000000)

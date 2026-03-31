@@ -49,14 +49,9 @@ static struct mm_region vexpress64_mem_map[] = {
 		.attrs = PTE_BLOCK_MEMTYPE(MT_NORMAL) |
 			 PTE_BLOCK_INNER_SHARE
 	}, {
-		/*
-		 * DRAM beyond 2 GiB is located high. Let's map just some
-		 * of it, although U-Boot won't realistically use it, and
-		 * the actual available amount might be smaller on the model.
-		 */
-		.virt = 0x880000000UL,		/* 32 + 2 GiB */
-		.phys = 0x880000000UL,
-		.size = 6UL * SZ_1G,
+		.virt = VEXPRESS_DRAM2_BASE,
+		.phys = VEXPRESS_DRAM2_BASE,
+		.size = VEXPRESS_DRAM2_SIZE,
 		.attrs = PTE_BLOCK_MEMTYPE(MT_NORMAL) |
 			 PTE_BLOCK_INNER_SHARE
 	}, {
