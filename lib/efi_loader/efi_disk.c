@@ -758,6 +758,15 @@ int efi_disk_remove(void *ctx, struct event *event)
 	struct efi_simple_file_system_protocol *volume = NULL;
 	efi_status_t ret;
 
+	/*
+	 * An OS loader may still have disk protocols open at ExitBootServices.
+	 * Do not let their removal prevent hardware quiescence, including FF-A
+	 * RX/TX unmapping. The OS will reclaim boot-services memory. Normal
+	 * hot-unplug must still reject removal while EFI drivers are attached.
+	 */
+	if (efi_os_handoff)
+		return 0;
+
 	if (dev_tag_get_ptr(dev, DM_TAG_EFI, (void **)&handle))
 		return 0;
 
