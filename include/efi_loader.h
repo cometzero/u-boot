@@ -210,6 +210,9 @@ extern efi_status_t efi_obj_list_initialized;
 /* Flag used by the selftest to avoid detaching devices in ExitBootServices() */
 extern bool efi_st_keep_devices;
 
+/* ExitBootServices has committed to handing control to the OS. */
+extern bool efi_os_handoff;
+
 /* EFI system partition */
 extern struct efi_system_partition {
 	enum uclass_id uclass_id;

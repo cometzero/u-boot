@@ -45,6 +45,9 @@ static bool timers_enabled = true;
 /* Flag used by the selftest to avoid detaching devices in ExitBootServices() */
 bool efi_st_keep_devices;
 
+/* Distinguish OS handoff from device removal while boot services are live. */
+bool efi_os_handoff;
+
 /* List of all events registered by RegisterProtocolNotify() */
 static LIST_HEAD(efi_register_notify_events);
 
@@ -2241,6 +2244,12 @@ static efi_status_t EFIAPI efi_exit_boot_services(efi_handle_t image_handle,
 	}
 
 	if (!efi_st_keep_devices) {
+		/*
+		 * All notifications have completed and no failure path remains.
+		 * An invalid memory-map key must not set this flag: the caller
+		 * can retry ExitBootServices while still using boot services.
+		 */
+		efi_os_handoff = true;
 		bootm_disable_interrupts();
 		if (IS_ENABLED(CONFIG_DM_ETH))
 			eth_halt();
