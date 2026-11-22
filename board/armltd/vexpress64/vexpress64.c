@@ -49,6 +49,12 @@ static struct mm_region vexpress64_mem_map[] = {
 		.attrs = PTE_BLOCK_MEMTYPE(MT_NORMAL) |
 			 PTE_BLOCK_INNER_SHARE
 	}, {
+#ifdef RD_ASPEN_VARIANT_CFG2
+		/* RD-Aspen exposes its second 2 GiB bank at 2 TiB. */
+		.virt = SZ_2T,
+		.phys = SZ_2T,
+		.size = SZ_2G,
+#else
 		/*
 		 * DRAM beyond 2 GiB is located high. Let's map just some
 		 * of it, although U-Boot won't realistically use it, and
@@ -57,6 +63,7 @@ static struct mm_region vexpress64_mem_map[] = {
 		.virt = 0x880000000UL,		/* 32 + 2 GiB */
 		.phys = 0x880000000UL,
 		.size = 6UL * SZ_1G,
+#endif
 		.attrs = PTE_BLOCK_MEMTYPE(MT_NORMAL) |
 			 PTE_BLOCK_INNER_SHARE
 	}, {
