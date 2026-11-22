@@ -10,3 +10,8 @@ obj-$(CONFIG_OF_HAS_PRIOR_STAGE)	+= lowlevel_init.o
 endif
 
 obj-$(CONFIG_TARGET_VEXPRESS64_JUNO)	+= pcie.o
+
+ifeq ($(RD_ASPEN_VARIANT),cfg2)
+ccflags-y += -DRD_ASPEN_VARIANT_CFG2
+obj-$(CONFIG_FWU_ARM_PSA) += rdaspen_fw_images.o
+endif
