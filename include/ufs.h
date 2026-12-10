@@ -20,6 +20,10 @@ int ufs_probe(void);
  */
 int ufs_probe_dev(int index);
 
+/* Board hook between link startup/NOP and SET_FLAG(fDeviceInit). */
+void board_ufs_boot_read(struct udevice *ufs, struct udevice *scsi);
+int ufs_get_boot_lun(struct udevice *ufs, u32 *selected);
+
 #define UFS_RPMB_CID_SIZE	16
 #define UFS_RPMB_NUM_REGIONS	4
 

@@ -15,3 +15,6 @@ ifeq ($(RD_ASPEN_VARIANT),cfg2)
 ccflags-y += -DRD_ASPEN_VARIANT_CFG2
 obj-$(CONFIG_FWU_ARM_PSA) += rdaspen_fw_images.o
 endif
+
+obj-$(CONFIG_RDASPEN_UFS_BOOT) += rdaspen_ufs_boot.o rdaspen_ufs_keys.o
+$(obj)/rdaspen_ufs_keys.o: $(addprefix $(objtree)/ufs-boot-auth/,PK.auth KEK.auth DB.auth DBX.auth)

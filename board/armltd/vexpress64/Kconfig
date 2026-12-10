@@ -55,6 +55,15 @@ config TARGET_VEXPRESS64_JUNO
 
 endchoice
 
+config RDASPEN_UFS_BOOT
+	bool "Execute the selected UFS Boot W-LU image before OS boot"
+	depends on TARGET_VEXPRESS64_BASE_FVP && UFS_QEMU && EFI_SECURE_BOOT && EVENT
+	help
+	  Cache a signed AArch64 EFI application from Boot W-LU LBA 16
+	  before device initialization. Authenticate it with UEFI Secure Boot
+	  and run it before normal boot. Supply the board authenticated EFI
+	  variables in the build directory under ufs-boot-auth/.
+
 config JUNO_DTB_PART
 	string "NOR flash partition holding DTB"
 	default "board.dtb"

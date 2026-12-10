@@ -2150,7 +2150,18 @@ static void ufshcd_def_desc_sizes(struct ufs_hba *hba)
 	hba->desc_size.hlth_desc = QUERY_DESC_HEALTH_DEF_SIZE;
 }
 
-static int ufs_start(struct ufs_hba *hba)
+__weak void board_ufs_boot_read(struct udevice *ufs, struct udevice *scsi)
+{
+}
+
+int ufs_get_boot_lun(struct udevice *ufs, u32 *selected)
+{
+	return ufshcd_query_attr_retry(dev_get_uclass_priv(ufs),
+				       UPIU_QUERY_OPCODE_READ_ATTR,
+				       QUERY_ATTR_IDN_BOOT_LU_EN, 0, 0, selected);
+}
+
+static int ufs_start(struct ufs_hba *hba, struct udevice *scsi)
 {
 	struct ufs_dev_desc card = {0};
 	int ret;
@@ -2162,6 +2173,8 @@ static int ufs_start(struct ufs_hba *hba)
 	ret = ufshcd_verify_dev_init(hba);
 	if (ret)
 		return ret;
+
+	board_ufs_boot_read(hba->dev, scsi);
 
 	ret = ufshcd_complete_dev_init(hba);
 	if (ret)
@@ -2292,7 +2305,7 @@ int ufshcd_probe(struct udevice *ufs_dev, struct ufs_hba_ops *hba_ops)
 		return err;
 	}
 
-	err = ufs_start(hba);
+	err = ufs_start(hba, scsi_dev);
 	if (err)
 		return err;
 
