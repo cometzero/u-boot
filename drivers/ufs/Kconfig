@@ -48,6 +48,15 @@ config UFS_PCI
 
 	  If unsure, say N.
 
+config UFS_QEMU
+	bool "QEMU system bus UFS host controller"
+	depends on UFS
+	help
+	  Enable the memory-mapped qemu,ufs-hci controller on Zena CSS.
+	  The controller is described by the firmware device tree. The
+	  common UFS driver exposes its logical units as SCSI disks so
+	  that U-Boot can read partitions and boot an operating system.
+
 config UFS_QCOM
 	bool "Qualcomm Host Controller driver for UFS"
 	depends on UFS && ARCH_SNAPDRAGON
