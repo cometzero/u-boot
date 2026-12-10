@@ -10,7 +10,11 @@
 # This lets the system look for the update capsule during boot to
 # begin a firmware update.
 
-efidebug boot add -b 1001 boot virtio 0:1 /EFI\BOOT\bootaa64.efi
+# Older BL33 images source this script directly from their VirtIO OS disk.
+if test -z "${devtype}"; then
+    setenv devtype virtio
+fi
+efidebug boot add -b 1001 boot ${devtype} 0:1 /EFI/BOOT/bootaa64.efi
 efidebug boot order 1001
 
 # Enroll UEFI Secure Boot authenticated variables if
@@ -36,7 +40,7 @@ if test -n ${uefi_sb_auth_vars_name}; then
         fi
 
         if test ${skip_loop} -ne 1; then
-            load virtio 0:1 ${loadaddr} "${uefi_sb_auth_vars_name}/${key}.auth"
+            load ${devtype} 0:1 ${loadaddr} "${uefi_sb_auth_vars_name}/${key}.auth"
 
             if test $? -ne 0; then
                 error_log="Failed to load ${key} key."
