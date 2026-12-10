@@ -22,6 +22,10 @@ apps-y += dtbdump
 endif
 apps-$(CONFIG_BOOTEFI_TESTAPP_COMPILE) += testapp
 apps-y += dbginfodump
+apps-$(CONFIG_RDASPEN_UFS_BOOT) += rdaspen_boot_a rdaspen_boot_b
+
+$(obj)/rdaspen_boot_a.o $(obj)/rdaspen_boot_b.o: $(src)/rdaspen_boot_slot.c FORCE
+	$(call if_changed_dep,cc_o_c)
 
 obj-$(CONFIG_CMD_BOOTEFI_HELLO) += helloworld_efi.o
 obj-$(CONFIG_EFI_BOOTMGR) += efi_bootmgr.o
@@ -104,3 +108,5 @@ $(foreach f,$(apps-y),\
 
 always-y += $(foreach f,$(apps-y),$(f).efi)
 targets += $(foreach f,$(apps-y),$(f).o)
+
+CFLAGS_rdaspen_boot_a.o += -DBOOT_SLOT_A
