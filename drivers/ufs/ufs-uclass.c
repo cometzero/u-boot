@@ -2128,10 +2128,12 @@ static int ufshcd_complete_dev_init(struct ufs_hba *hba)
 		dev_err(hba->dev,
 			"%s reading fDeviceInit flag failed with error %d\n",
 			__func__, err);
-	else if (flag_res)
+	else if (flag_res) {
+		err = -ETIMEDOUT;
 		dev_err(hba->dev,
 			"%s fDeviceInit was not cleared by the device\n",
 			__func__);
+	}
 
 out:
 	return err;
