@@ -231,7 +231,7 @@
 		"fdtfile=board.dtb\0"					\
 		"fdt_alt_name=juno\0"
 
-#elif CONFIG_TARGET_VEXPRESS64_BASE_FVP			/* ARMv8-A base model */
+#elif CONFIG_VEXPRESS64_BASE_A			/* ARMv8-A base model */
 
 #define BOOT_TARGET_DEVICES(func)	\
 	func(SMH, smh, na)		\
