@@ -12,6 +12,7 @@ obj-$(CONFIG_TARGET_VEXPRESS64_JUNO)	+= pcie.o
 ifeq ($(CONFIG_TARGET_APOLLO_FVP),y)
 obj-$(CONFIG_EFI_HAVE_CAPSULE_SUPPORT)	+= apollo_fvp_fw_images.o
 else ifeq ($(CONFIG_TARGET_APOLLO_QVP),y)
+obj-$(CONFIG_UFS_QEMU)	+= apollo_qvp_ufs.o
 obj-$(CONFIG_EFI_HAVE_CAPSULE_SUPPORT)	+= apollo_qvp_fw_images.o
 else
 ifeq ($(RD_ASPEN_VARIANT),cfg2)

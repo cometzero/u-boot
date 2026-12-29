@@ -19,7 +19,15 @@ CONFIG_EFI_CAPSULE_AUTHENTICATE=y
 CONFIG_FIT=y
 CONFIG_FIT_SIGNATURE=y
 CONFIG_BOOTSTD_DEFAULTS=y
-CONFIG_BOOTCOMMAND="load virtio 0:1 ${loadaddr} boot.scr && source ${loadaddr}; if fatinfo virtio 0:1; then efidebug boot add -b 1001 boot virtio 0:1 /EFI/BOOT/bootaa64.efi; efidebug boot order 1001; fi; bootflow scan"
+CONFIG_BOOTCOMMAND="ufsbootscr"
+CONFIG_USE_PREBOOT=y
+CONFIG_PREBOOT="if ufs init 0; then scsi scan; fi"
+CONFIG_ENV_SOURCE_FILE="apollo_qvp"
+CONFIG_CMD_SCSI=y
+CONFIG_CMD_UFS=y
+CONFIG_SCSI=y
+CONFIG_UFS=y
+CONFIG_UFS_QEMU=y
 # CONFIG_DISPLAY_CPUINFO is not set
 CONFIG_CMD_NVEDIT_EFI=y
 CONFIG_CMD_EFIDEBUG=y
