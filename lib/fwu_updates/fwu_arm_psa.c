@@ -788,8 +788,9 @@ int fwu_update_image(const void *image, u8 image_index, u32 image_size)
 	return 0;
 
 cancel_staging:
-
-	return fwu_cancel_staging();
+	/* Cancelling a failed update must not report a successful install. */
+	fwu_cancel_staging();
+	return ret;
 }
 
 /**
