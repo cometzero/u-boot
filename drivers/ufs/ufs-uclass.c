@@ -2149,6 +2149,13 @@ static void ufshcd_def_desc_sizes(struct ufs_hba *hba)
 	hba->desc_size.hlth_desc = QUERY_DESC_HEALTH_DEF_SIZE;
 }
 
+int ufs_get_boot_lun(struct udevice *ufs, u32 *selected)
+{
+	return ufshcd_query_attr_retry(dev_get_uclass_priv(ufs),
+				       UPIU_QUERY_OPCODE_READ_ATTR,
+				       QUERY_ATTR_IDN_BOOT_LU_EN, 0, 0, selected);
+}
+
 static int ufs_start(struct ufs_hba *hba)
 {
 	struct ufs_dev_desc card = {0};
