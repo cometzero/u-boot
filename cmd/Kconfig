@@ -1816,6 +1816,14 @@ config CMD_UFS
 	  "This provides commands to initialise and configure universal flash
 	   subsystem devices"
 
+config CMD_UFS_PROVISION
+	bool "ufs provision - initialize blank UFS logical units"
+	depends on CMD_UFS
+	select CRC32
+	help
+	  Check, apply and verify an AUF1 factory layout on controller 0.
+	  Only blank, single-page configurations can be written.
+
 config CMD_USB
 	bool "usb"
 	depends on USB_HOST

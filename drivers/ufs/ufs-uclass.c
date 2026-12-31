@@ -23,6 +23,8 @@
 #include <scsi.h>
 #include <ufs.h>
 #include <asm/io.h>
+#include <asm/unaligned.h>
+#include <u-boot/crc.h>
 #include <asm/dma-mapping.h>
 #include <linux/bitops.h>
 #include <linux/delay.h>
@@ -2370,3 +2372,131 @@ UCLASS_DRIVER(ufs) = {
 	.post_bind		= ufs_post_bind,
 	.per_device_auto	= sizeof(struct ufs_hba),
 };
+
+#ifdef CONFIG_CMD_UFS_PROVISION
+/* UFS configuration page 0 with the extended 22-byte header and 8 units. */
+#define CFG_HEADER	22
+#define CFG_UNIT	26
+#define CFG_SIZE	(CFG_HEADER + 8 * CFG_UNIT)
+
+static int read_page(struct ufs_hba *hba, enum desc_idn id, int index,
+		     u8 *buf, int min_len)
+{
+	int len = QUERY_DESC_MAX_SIZE;
+	int ret;
+
+	ret = ufshcd_query_descriptor_retry(hba, UPIU_QUERY_OPCODE_READ_DESC,
+					    id, index, 0, buf, &len);
+	if (ret)
+		return ret;
+	if (len < min_len || buf[0] != len || buf[1] != id)
+		return -EINVAL;
+
+	return 0;
+}
+
+int ufs_provision(struct udevice *ufs, enum ufs_plan_action action,
+		  const u8 *plan)
+{
+	struct ufs_hba *hba = dev_get_uclass_priv(ufs);
+	u8 desc[QUERY_DESC_MAX_SIZE], geo[QUERY_DESC_MAX_SIZE];
+	u8 cfg[QUERY_DESC_MAX_SIZE], expected[CFG_SIZE] = {};
+	u32 lock, active, count, selected;
+	u64 au, sectors, total = 0;
+	int i, ret, len = CFG_SIZE;
+
+	if (action != UFS_INFO &&
+	    (memcmp(plan, "AUF1", 4) || crc32(0, plan, 24) != get_unaligned_be32(plan + 24)))
+		return -EBADMSG;
+	if (read_page(hba, QUERY_DESC_IDN_DEVICE, 0, desc, 28) ||
+	    read_page(hba, QUERY_DESC_IDN_GEOMETRY, 0, geo, 19) ||
+	    read_page(hba, QUERY_DESC_IDN_CONFIGURATION, 0, cfg, CFG_SIZE) ||
+	    ufshcd_query_attr_retry(hba, UPIU_QUERY_OPCODE_READ_ATTR,
+				    QUERY_ATTR_IDN_CONF_DESC_LOCK, 0, 0, &lock))
+		return -EIO;
+	if (desc[DEVICE_DESC_PARAM_UD_OFFSET] != CFG_HEADER ||
+	    desc[DEVICE_DESC_PARAM_UD_LEN] != CFG_UNIT ||
+	    cfg[0] != CFG_SIZE || cfg[2] || !geo[18] || geo[18] > 8)
+		return -EOPNOTSUPP;
+	au = (u64)get_unaligned_be32(geo + 13) * geo[17] * 512;
+	sectors = get_unaligned_be64(geo + 4);
+	if (!au || au > U32_MAX || au % 4096 || !sectors)
+		return -EINVAL;
+	printf("UFS: AU=%llu bytes, sectors=%llu, LUs=%u, lock=%u\n",
+	       au, sectors, desc[DEVICE_DESC_PARAM_NUM_LU], lock);
+	if (action == UFS_INFO) {
+		for (i = 0; i < 8; i++) {
+			u8 *unit = cfg + CFG_HEADER + i * CFG_UNIT;
+
+			if (unit[0])
+				printf("LU%d: boot=%u AUs=%u block_log2=%u\n",
+				       i, unit[1], get_unaligned_be32(unit + 4), unit[9]);
+		}
+		return 0;
+	}
+	if (geo[12] || au != get_unaligned_be32(plan + 4))
+		return -EINVAL;
+	memcpy(expected, cfg, CFG_HEADER);
+	expected[3] = 1; /* bBootEnable */
+	for (i = 0; i < 4; i++) {
+		u8 *unit = expected + CFG_HEADER + i * CFG_UNIT;
+
+		count = get_unaligned_be32(plan + 8 + 4 * i);
+		if (!count && i == 3)
+			break;
+		if (!count)
+			return -EINVAL;
+		total += count;
+		unit[0] = 1;
+		unit[1] = (i == 1 || i == 2) ? i : 0;
+		put_unaligned_be32(count, unit + 4);
+		unit[9] = 12;
+	}
+	if (total > sectors / (au >> 9))
+		return -ENOSPC;
+	if (memcmp(cfg, expected, CFG_SIZE)) {
+		if (lock || desc[DEVICE_DESC_PARAM_NUM_LU] ||
+		    memchr_inv(cfg + CFG_HEADER, 0, CFG_SIZE - CFG_HEADER))
+			return -EPERM;
+		if (action == UFS_CHECK)
+			return 0;
+		if (action != UFS_APPLY)
+			return -ENOENT;
+		/* Never retry an ambiguous descriptor write after a timeout. */
+		ret = __ufshcd_query_descriptor(hba, UPIU_QUERY_OPCODE_WRITE_DESC,
+						QUERY_DESC_IDN_CONFIGURATION,
+						0, 0, expected, &len);
+		if (!ret)
+			puts("UFS: power cycle and verify before flashing\n");
+		return ret;
+	}
+	if (desc[DEVICE_DESC_PARAM_NUM_LU] != i)
+		return -EINVAL;
+	/* Check actual Unit Descriptors even when apply is a no-op. */
+	for (i = 0; i < 4; i++) {
+		u8 *unit = expected + CFG_HEADER + i * CFG_UNIT;
+
+		if (!unit[0])
+			break;
+		if (read_page(hba, QUERY_DESC_IDN_UNIT, i, desc, 19) ||
+		    desc[2] != i || desc[3] != 1 || desc[4] != unit[1] ||
+		    desc[8] || desc[10] != 12 ||
+		    get_unaligned_be64(desc + 11) !=
+		    (au >> 12) * get_unaligned_be32(unit + 4))
+			return -EIO;
+	}
+	if (action != UFS_SELECT_A && action != UFS_SELECT_B)
+		return 0;
+	selected = action == UFS_SELECT_A ? 1 : 2;
+	if (ufs_get_boot_lun(ufs, &active))
+		return -EIO;
+	if (active == selected)
+		return 0;
+	active = selected;
+	if (ufshcd_query_attr(hba, UPIU_QUERY_OPCODE_WRITE_ATTR,
+			      QUERY_ATTR_IDN_BOOT_LU_EN, 0, 0, &active) ||
+	    ufs_get_boot_lun(ufs, &active) || selected != active)
+		return -EIO;
+	return 0;
+}
+#endif
